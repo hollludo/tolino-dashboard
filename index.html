@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #fff; overflow: hidden; }
+        img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    </style>
+</head>
+<body>
+    <img id="dash" src="dashboard.png" alt="Dashboard">
+    <script>
+        setInterval(function() {
+            var nextImg = new Image();
+            nextImg.onload = function() {
+                document.getElementById('dash').src = nextImg.src;
+            };
+            nextImg.src = 'dashboard.png?t=' + new Date().getTime();
+        }, 600000);
+    </script>
+</body>
+</html>
