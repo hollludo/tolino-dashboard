@@ -17,15 +17,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: Pakete installieren
-        run: |
-          pip install icalendar recurring-ical-events playwright
-          playwright install chromium
+        run: pip install icalendar recurring-ical-events
       - name: Dashboard generieren
         env:
           GCAL_ICS_URL: ${{ secrets.GCAL_ICS_URL }}
-        run: |
-          python generate_dashboard.py
-          cp index.html dist/index.html
+        run: python generate_dashboard.py
       - name: Auf GitHub Pages veröffentlichen
         uses: peaceiris/actions-gh-pages@v4
         with:
