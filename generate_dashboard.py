@@ -83,38 +83,43 @@ tom_wind_dir = wind_dir_text(weather["daily"]["wind_direction_10m_dominant"][1])
 tom_icon = weather_svg(weather["daily"]["weather_code"][1], 48)
 
 # --- 2. GOOGLE KALENDER AUSLESEN ---
-ics_url = os.environ.get("GCAL_ICS_URL", "")
+ics_url = os.environ.get("GCAL_ICS_URL", "").strip()
+# Entfernt alle eventuellen Sonderzeichen/Nicht-ASCII-Zeichen sicher
+ics_url = "".join(c for c in ics_url if 32 < ord(c) < 127)
+
 today_timed = []
 today_allday = []
 tomorrow_events = []
 
-if ics_url:
-    clean_url = urllib.parse.quote(ics_url.strip(), safe=":/?&=+%@")
-    raw_ics = urllib.request.urlopen(clean_url).read()
-    
-    # Heute & Morgen inkl. Serientermine abrufen
-    events_today = recurring_ical_events.of(cal).at(today)
-    events_tomorrow = recurring_ical_events.of(cal).at(tomorrow)
+if ics_url.startswith("http"):
+    try:
+        raw_ics = urllib.request.urlopen(ics_url, timeout=10).read()
+        cal = icalendar.Calendar.from_ical(raw_ics)
+        
+        events_today = recurring_ical_events.of(cal).at(today)
+        events_tomorrow = recurring_ical_events.of(cal).at(tomorrow)
 
-    for ev in events_today:
-        summary = str(ev.get("SUMMARY", "Termin"))
-        dtstart = ev.get("DTSTART").dt
-        dtend = ev.get("DTEND").dt if ev.get("DTEND") else dtstart
-        if isinstance(dtstart, datetime.datetime):
-            st = dtstart.astimezone(TZ)
-            en = dtend.astimezone(TZ) if isinstance(dtend, datetime.datetime) else st + datetime.timedelta(hours=1)
-            today_timed.append((st, en, summary))
-        else:
-            today_allday.append(summary)
+        for ev in events_today:
+            summary = str(ev.get("SUMMARY", "Termin"))
+            dtstart = ev.get("DTSTART").dt
+            dtend = ev.get("DTEND").dt if ev.get("DTEND") else dtstart
+            if isinstance(dtstart, datetime.datetime):
+                st = dtstart.astimezone(TZ)
+                en = dtend.astimezone(TZ) if isinstance(dtend, datetime.datetime) else st + datetime.timedelta(hours=1)
+                today_timed.append((st, en, summary))
+            else:
+                today_allday.append(summary)
 
-    for ev in events_tomorrow:
-        summary = str(ev.get("SUMMARY", "Termin"))
-        dtstart = ev.get("DTSTART").dt
-        if isinstance(dtstart, datetime.datetime):
-            st = dtstart.astimezone(TZ)
-            tomorrow_events.append((st.strftime("%H:%M"), summary))
-        else:
-            tomorrow_events.append(("Ganztägig", summary))
+        for ev in events_tomorrow:
+            summary = str(ev.get("SUMMARY", "Termin"))
+            dtstart = ev.get("DTSTART").dt
+            if isinstance(dtstart, datetime.datetime):
+                st = dtstart.astimezone(TZ)
+                tomorrow_events.append((st.strftime("%H:%M"), summary))
+            else:
+                tomorrow_events.append(("Ganztägig", summary))
+    except Exception as e:
+        today_allday.append(f"Kalender-Hinweis: {str(e)[:40]}")
 
 today_timed.sort(key=lambda x: x[0])
 tomorrow_events.sort(key=lambda x: x[0])
