@@ -1,3 +1,4 @@
+import urllib.parse
 import os
 import datetime
 import urllib.request
@@ -88,8 +89,8 @@ today_allday = []
 tomorrow_events = []
 
 if ics_url:
-    raw_ics = urllib.request.urlopen(ics_url).read()
-    cal = icalendar.Calendar.from_ical(raw_ics)
+    clean_url = urllib.parse.quote(ics_url.strip(), safe=":/?&=+%@")
+    raw_ics = urllib.request.urlopen(clean_url).read()
     
     # Heute & Morgen inkl. Serientermine abrufen
     events_today = recurring_ical_events.of(cal).at(today)
